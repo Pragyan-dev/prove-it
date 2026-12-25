@@ -10,7 +10,7 @@ def numbers(text):
 
 def test_every_readme_number_comes_from_the_summary():
     prose = re.sub(r"```.*?```", "", README, flags=re.S)      # commands and the diagram
-    prose = re.sub(r"\]\([^)]*\)|`[^`]*`", "", prose)         # links and code
+    prose = re.sub(r"\]\([^)]*\)|`[^`]*`|https?://\S+", "", prose)  # links and code
     prose = re.sub(r"^\d+\. ", "", prose, flags=re.M)         # numbered steps
     summary = Path("results/summary.md").read_text()
     missing = {n for n in numbers(prose) if n.rstrip("%") not in {s.rstrip("%") for s in numbers(summary)}}

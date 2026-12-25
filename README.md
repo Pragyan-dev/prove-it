@@ -2,6 +2,10 @@
 
 **An AI agent that fixes production incidents should have to prove its diagnosis before it acts. This is a gate that makes it, and an honest test of how much that helps.**
 
+https://github.com/user-attachments/assets/733bbd85-c822-42a0-aed3-bc512fe64760
+
+*The strip along the bottom is real output from `scripts/demo.sh --recorded`, trimmed to fit. The spoken lines are shorthand.*
+
 | | No gate | Full gate |
 | --- | ---: | ---: |
 | Wrong actions let through | 27.2% | 21.7% |
