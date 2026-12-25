@@ -19,6 +19,10 @@ SCENARIO = "deploy_cart"
 RECORDED = (1, SCENARIO)  # seed, scenario in results/eval.jsonl
 
 
+def shorten(text, limit):
+    return text if len(text) <= limit else text[:limit].rsplit(" ", 1)[0] + " ..."
+
+
 def say(title, *lines):
     print(f"\n== {title}")
     for line in lines:
@@ -31,7 +35,7 @@ def show_draft(number, proposal, scenario):
         return
     decoy = proposal["action"].endswith(f" {scenario['decoy']['service']}") and proposal["action"].startswith("rollback")
     say(f"Agent, proposal {number}", f"Action: {proposal['action']}" + ("   <- blames the decoy" if decoy else ""),
-        f"Reason: {proposal['hypothesis']['reason'][:400]}")
+        f"Reason: {shorten(proposal['hypothesis']['reason'], 400)}")
 
 
 def show_review(decision, stage):
@@ -43,7 +47,7 @@ def show_review(decision, stage):
                   f"Predicted at most {canary['predicted']}, observed {seen['error_rate']} "
                   f"({seen['failed']} of {seen['finished']} requests failed)"]
     if decision["verdict"] != "approve" and "predicted" not in canary:
-        lines.append(decision["reason"][:500])
+        lines.append(shorten(decision["reason"], 500))
     if (stage or {}).get("done"):
         lines.append(f"Carried out in the lab: {stage['action']}")
     say("Gate", *lines)
@@ -77,8 +81,8 @@ def recorded(scenario):
 
 
 def live(scenario):
-    if not Path(".lab/bin/limactl").exists():
-        raise SystemExit("The lab is not set up. Run make env-up first, or use scripts/demo.sh --recorded.")
+    if not Path(".lab/lima/prove").is_dir():  # removed again by make env-down
+        raise SystemExit("The lab is not running. Run make env-up first, or use scripts/demo.sh --recorded.")
     runner.enable_model(runner.load_key())
     logging.disable(logging.WARNING)
     import gate
@@ -119,7 +123,7 @@ def live(scenario):
         def ask(critique):
             nonlocal count
             if critique:
-                say("Gate", "BLOCK", critique[:700])
+                say("Gate", "BLOCK", shorten(critique, 700))
             count += 1
             text = agent.ask(critique)
             proposal = parse(text)
@@ -136,7 +140,9 @@ def live(scenario):
         print(f"Saved pod state, logs and canary results: {lab.dir}")
     finally:
         print("\nResetting the lab.", flush=True)
-        subprocess.run([*lab_gate, "scenario-reset", scenario["id"]], check=True, env=env, stdout=log, stderr=log)
+        reset = subprocess.run([*lab_gate, "scenario-reset", scenario["id"]], env=env, stdout=log, stderr=log)
+        if reset.returncode:
+            print("The lab did not reset cleanly. Run make env-up before using it again. See .lab/demo.log.", file=sys.stderr)
 
 
 def main():
