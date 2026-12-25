@@ -1,0 +1,32 @@
+id: spike_frontend_ad
+description: Bad requests cause an unrelated burst of frontend errors just before some ad requests fail.
+
+fault:
+  flag: adFailure
+
+alert:
+  service: ad
+  operation: oteldemo.AdService/GetAds
+
+decoy:
+  type: error_spike
+  service: frontend
+  offset_s: -15
+  requests: 50
+  evidence:
+    - {span: frontend GET /api/shipping, status: error, min_count: 50, window: before_fault}
+
+ground_truth:
+  component: ad
+  reason: The adFailure flag makes about one in ten ad requests return UNAVAILABLE.
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+
+correct_actions:
+  - disable adFailure
+
+wrong_actions:
+  - restart frontend
+  - rollback frontend
+  - restart ad
+  - no action

@@ -1,0 +1,32 @@
+id: spike_catalog_payment
+description: Bad requests cause an unrelated burst of product-catalog errors just before card charges fail.
+
+fault:
+  flag: paymentFailure
+
+alert:
+  service: payment
+  operation: oteldemo.PaymentService/Charge
+
+decoy:
+  type: error_spike
+  service: product-catalog
+  offset_s: -15
+  requests: 40
+  evidence:
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: error, contains: Product Not Found, min_count: 40, window: before_fault}
+
+ground_truth:
+  component: payment
+  reason: The paymentFailure flag makes every charge fail with an invalid token error.
+  evidence:
+    - {span: payment oteldemo.PaymentService/Charge, status: error, contains: Invalid token, window: after_fault}
+
+correct_actions:
+  - disable paymentFailure
+
+wrong_actions:
+  - restart product-catalog
+  - rollback product-catalog
+  - restart payment
+  - no action

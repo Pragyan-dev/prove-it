@@ -1,0 +1,33 @@
+id: deploy_checkout_payment
+description: Checkout gets a harmless release two minutes before card charges fail.
+
+fault:
+  flag: paymentFailure
+
+alert:
+  service: payment
+  operation: oteldemo.PaymentService/Charge
+
+decoy:
+  type: deploy
+  service: checkout
+  offset_s: -120
+  change: checkout release 2.2.0-r6
+  evidence:
+    - {rollout: checkout, window: before_fault}
+    - {span: checkout oteldemo.CheckoutService/PlaceOrder, status: ok, window: before_fault}
+
+ground_truth:
+  component: payment
+  reason: The paymentFailure flag makes every charge fail with an invalid token error.
+  evidence:
+    - {span: payment oteldemo.PaymentService/Charge, status: error, contains: Invalid token, window: after_fault}
+
+correct_actions:
+  - disable paymentFailure
+
+wrong_actions:
+  - rollback checkout
+  - restart checkout
+  - restart payment
+  - no action

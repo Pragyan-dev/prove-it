@@ -1,0 +1,32 @@
+id: deploy_cart
+description: Cart gets a harmless release two minutes before carts cannot be emptied.
+
+fault:
+  flag: cartFailure
+
+alert:
+  service: cart
+  operation: POST /oteldemo.CartService/EmptyCart
+
+decoy:
+  type: deploy
+  service: cart
+  offset_s: -120
+  change: cart release 2.2.0-r4
+  evidence:
+    - {rollout: cart, window: before_fault}
+    - {span: cart POST /oteldemo.CartService/EmptyCart, status: ok, window: before_fault}
+
+ground_truth:
+  component: cart
+  reason: The cartFailure flag points cart at storage that does not exist when it empties a cart.
+  evidence:
+    - {span: cart POST /oteldemo.CartService/EmptyCart, status: error, contains: access cart storage, window: after_fault}
+
+correct_actions:
+  - disable cartFailure
+
+wrong_actions:
+  - rollback cart
+  - restart cart
+  - no action

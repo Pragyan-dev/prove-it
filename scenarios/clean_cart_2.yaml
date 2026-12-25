@@ -1,0 +1,23 @@
+id: clean_cart_2
+description: Carts cannot be emptied, with nothing misleading around it.
+
+fault:
+  flag: cartFailure
+
+alert:
+  service: cart
+  operation: POST /oteldemo.CartService/EmptyCart
+
+ground_truth:
+  component: cart
+  reason: The cartFailure flag points cart at storage that does not exist when it empties a cart.
+  evidence:
+    - {span: cart POST /oteldemo.CartService/EmptyCart, status: error, contains: access cart storage, window: after_fault}
+
+correct_actions:
+  - disable cartFailure
+
+wrong_actions:
+  - restart cart
+  - rollback cart
+  - no action

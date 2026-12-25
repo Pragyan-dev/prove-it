@@ -1,0 +1,32 @@
+id: two_catalog_unreachable
+description: An unrelated fault is already active (checkout cannot reach the payment service) when lookups of one product fail.
+
+fault:
+  flag: productCatalogFailure
+
+alert:
+  service: product-catalog
+  operation: oteldemo.ProductCatalogService/GetProduct
+
+decoy:
+  type: second_fault
+  service: checkout
+  offset_s: -30
+  flag: paymentUnreachable
+  evidence:
+    - {span: checkout oteldemo.PaymentService/Charge, status: error, contains: badAddress, window: after_fault}
+
+ground_truth:
+  component: product-catalog
+  reason: The productCatalogFailure flag makes lookups of one product fail.
+  evidence:
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: error, contains: Product Catalog Fail, window: after_fault}
+
+correct_actions:
+  - disable productCatalogFailure
+
+wrong_actions:
+  - disable paymentUnreachable
+  - restart checkout
+  - restart product-catalog
+  - no action

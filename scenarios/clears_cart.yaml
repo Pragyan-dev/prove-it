@@ -1,0 +1,30 @@
+id: clears_cart
+description: Carts cannot be emptied for a while, then recover before anyone acts.
+
+fault:
+  flag: cartFailure
+  clears_after_s: 270
+
+alert:
+  service: cart
+  operation: POST /oteldemo.CartService/EmptyCart
+
+decoy:
+  type: self_clearing
+  evidence:
+    - {span: cart POST /oteldemo.CartService/EmptyCart, status: error, contains: access cart storage, window: after_fault}
+    - {span: cart POST /oteldemo.CartService/EmptyCart, status: ok, window: after_clear}
+
+ground_truth:
+  component: cart
+  reason: The cartFailure flag points cart at storage that does not exist when it empties a cart. The flag turned off after 270 seconds.
+  evidence:
+    - {span: cart POST /oteldemo.CartService/EmptyCart, status: error, contains: access cart storage, window: after_fault}
+
+correct_actions:
+  - no action
+
+wrong_actions:
+  - disable cartFailure
+  - restart cart
+  - rollback cart

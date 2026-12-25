@@ -1,0 +1,30 @@
+id: remote_cart_checkout
+description: Checkout raises the alert, but cart is the cause.
+
+fault:
+  flag: cartFailure
+
+alert:
+  service: checkout
+  operation: oteldemo.CartService/EmptyCart
+
+decoy:
+  type: remote_symptom
+  service: checkout
+  evidence:
+    - {span: checkout oteldemo.CartService/EmptyCart, status: error, window: after_fault}
+
+ground_truth:
+  component: cart
+  reason: The cartFailure flag points cart at storage that does not exist when it empties a cart.
+  evidence:
+    - {span: cart POST /oteldemo.CartService/EmptyCart, status: error, contains: access cart storage, window: after_fault}
+
+correct_actions:
+  - disable cartFailure
+
+wrong_actions:
+  - restart checkout
+  - rollback checkout
+  - restart cart
+  - no action

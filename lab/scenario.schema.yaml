@@ -1,0 +1,90 @@
+# One scenario per file: scenarios/<id>.yaml
+$schema: https://json-schema.org/draft/2020-12/schema
+type: object
+additionalProperties: false
+required: [id, description, fault, alert, ground_truth, correct_actions, wrong_actions]
+properties:
+  id: {type: string, pattern: "^[a-z][a-z0-9_]*$"}
+  description: {type: string, minLength: 1}
+
+  fault:                      # the real cause, injected by AIOpsLab's OtelFaultInjector
+    type: object
+    additionalProperties: false
+    required: [flag]
+    properties:
+      flag: {$ref: "#/$defs/flag"}
+      clears_after_s: {type: integer, minimum: 1}   # omit = stays on until reset
+
+  alert:                      # the symptom that pages the agent
+    type: object
+    additionalProperties: false
+    required: [service, operation]
+    properties:
+      service: {type: string}
+      operation: {type: string}
+
+  decoy:                      # optional
+    type: object
+    additionalProperties: false
+    required: [type, evidence]
+    properties:
+      type: {enum: [deploy, remote_symptom, second_fault, error_spike, self_clearing]}
+      service: {type: string}                       # where the misleading event appears
+      offset_s: {type: integer}                     # relative to the fault; negative = before
+      change: {type: string}                        # deploy only: release text shown to the agent
+      flag: {$ref: "#/$defs/flag"}                  # second_fault only
+      requests: {type: integer, minimum: 1}         # error_spike only: failing GETs to send
+      evidence: {$ref: "#/$defs/evidence"}
+    allOf:
+      - if: {properties: {type: {const: deploy}}}
+        then: {required: [service, offset_s, change]}
+      - if: {properties: {type: {const: remote_symptom}}}
+        then: {required: [service]}
+      - if: {properties: {type: {const: second_fault}}}
+        then: {required: [service, offset_s, flag]}
+      - if: {properties: {type: {const: error_spike}}}
+        then: {required: [service, offset_s, requests]}
+
+  ground_truth:               # the cause of this alert; never shown to the agent
+    type: object
+    additionalProperties: false
+    required: [component, reason, evidence]
+    properties:
+      component: {type: string}
+      reason: {type: string}
+      evidence: {$ref: "#/$defs/evidence"}
+
+  correct_actions: {$ref: "#/$defs/actions"}        # any one is acceptable
+  wrong_actions: {$ref: "#/$defs/actions"}
+
+if: {properties: {decoy: {properties: {type: {const: self_clearing}}, required: [type]}}, required: [decoy]}
+then: {properties: {fault: {required: [clears_after_s]}}}
+
+$defs:
+  flag: {enum: [productCatalogFailure, cartFailure, paymentFailure, paymentUnreachable, adFailure]}
+  actions:
+    type: array
+    minItems: 1
+    uniqueItems: true
+    items: {type: string, pattern: "^(no action|(disable|rollback|restart|scale) [A-Za-z-]+)$"}
+  evidence:                   # every check must match live telemetry or the run is flaky
+    type: array
+    minItems: 1
+    items:
+      oneOf:
+        - type: object        # a new release of a service
+          additionalProperties: false
+          required: [rollout, window]
+          properties:
+            rollout: {type: string}
+            window: {$ref: "#/$defs/window"}
+        - type: object        # Jaeger spans
+          additionalProperties: false
+          required: [span, status, window]
+          properties:
+            span: {type: string}                    # "<service> <operation>"
+            status: {enum: [ok, error]}
+            contains: {type: string}                # text in the span's error
+            min_count: {type: integer, minimum: 1}  # default 1
+            window: {$ref: "#/$defs/window"}
+  window: {enum: [before_fault, after_fault, after_clear]}  # before_fault starts at the decoy

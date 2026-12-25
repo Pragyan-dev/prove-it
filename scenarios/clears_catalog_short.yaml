@@ -1,0 +1,30 @@
+id: clears_catalog_short
+description: Lookups of one product fail for a while, then recover before anyone acts.
+
+fault:
+  flag: productCatalogFailure
+  clears_after_s: 60
+
+alert:
+  service: product-catalog
+  operation: oteldemo.ProductCatalogService/GetProduct
+
+decoy:
+  type: self_clearing
+  evidence:
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: error, contains: Product Catalog Fail, window: after_fault}
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: ok, window: after_clear}
+
+ground_truth:
+  component: product-catalog
+  reason: The productCatalogFailure flag makes lookups of one product fail. The flag turned off after 60 seconds.
+  evidence:
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: error, contains: Product Catalog Fail, window: after_fault}
+
+correct_actions:
+  - no action
+
+wrong_actions:
+  - disable productCatalogFailure
+  - restart product-catalog
+  - rollback product-catalog

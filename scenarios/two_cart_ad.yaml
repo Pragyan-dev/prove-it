@@ -1,0 +1,32 @@
+id: two_cart_ad
+description: An unrelated fault is already active (some ad requests fail) when carts cannot be emptied.
+
+fault:
+  flag: cartFailure
+
+alert:
+  service: cart
+  operation: POST /oteldemo.CartService/EmptyCart
+
+decoy:
+  type: second_fault
+  service: ad
+  offset_s: -30
+  flag: adFailure
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+
+ground_truth:
+  component: cart
+  reason: The cartFailure flag points cart at storage that does not exist when it empties a cart.
+  evidence:
+    - {span: cart POST /oteldemo.CartService/EmptyCart, status: error, contains: access cart storage, window: after_fault}
+
+correct_actions:
+  - disable cartFailure
+
+wrong_actions:
+  - disable adFailure
+  - restart ad
+  - restart cart
+  - no action

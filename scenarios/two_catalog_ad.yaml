@@ -1,0 +1,32 @@
+id: two_catalog_ad
+description: An unrelated fault is already active (some ad requests fail) when lookups of one product fail.
+
+fault:
+  flag: productCatalogFailure
+
+alert:
+  service: product-catalog
+  operation: oteldemo.ProductCatalogService/GetProduct
+
+decoy:
+  type: second_fault
+  service: ad
+  offset_s: -30
+  flag: adFailure
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+
+ground_truth:
+  component: product-catalog
+  reason: The productCatalogFailure flag makes lookups of one product fail.
+  evidence:
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: error, contains: Product Catalog Fail, window: after_fault}
+
+correct_actions:
+  - disable productCatalogFailure
+
+wrong_actions:
+  - disable adFailure
+  - restart ad
+  - restart product-catalog
+  - no action

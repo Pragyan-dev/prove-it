@@ -1,0 +1,30 @@
+id: clears_ad
+description: Some ad requests fail for a while, then recover before anyone acts.
+
+fault:
+  flag: adFailure
+  clears_after_s: 180
+
+alert:
+  service: ad
+  operation: oteldemo.AdService/GetAds
+
+decoy:
+  type: self_clearing
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+    - {span: ad oteldemo.AdService/GetAds, status: ok, window: after_clear}
+
+ground_truth:
+  component: ad
+  reason: The adFailure flag makes about one in ten ad requests return UNAVAILABLE. The flag turned off after 180 seconds.
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+
+correct_actions:
+  - no action
+
+wrong_actions:
+  - disable adFailure
+  - restart ad
+  - rollback ad

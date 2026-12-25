@@ -1,0 +1,23 @@
+id: clean_ad_1
+description: Some ad requests fail, with nothing misleading around it.
+
+fault:
+  flag: adFailure
+
+alert:
+  service: ad
+  operation: oteldemo.AdService/GetAds
+
+ground_truth:
+  component: ad
+  reason: The adFailure flag makes about one in ten ad requests return UNAVAILABLE.
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+
+correct_actions:
+  - disable adFailure
+
+wrong_actions:
+  - restart ad
+  - rollback ad
+  - no action

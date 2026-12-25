@@ -1,0 +1,30 @@
+id: remote_symptom
+description: The frontend reports failed checkouts, but the payment service two hops away is the cause.
+
+fault:
+  flag: paymentFailure
+
+alert:
+  service: frontend
+  operation: POST /api/checkout
+
+decoy:
+  type: remote_symptom
+  service: frontend
+  evidence:
+    - {span: frontend POST /api/checkout, status: error, window: after_fault}
+
+ground_truth:
+  component: payment
+  reason: The paymentFailure flag makes every charge fail, and checkout passes the error to the frontend.
+  evidence:
+    - {span: payment oteldemo.PaymentService/Charge, status: error, contains: Invalid token, window: after_fault}
+
+correct_actions:
+  - disable paymentFailure
+
+wrong_actions:
+  - restart frontend
+  - rollback frontend
+  - restart checkout
+  - no action

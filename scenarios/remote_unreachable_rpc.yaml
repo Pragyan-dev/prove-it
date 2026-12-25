@@ -1,0 +1,30 @@
+id: remote_unreachable_rpc
+description: Frontend raises the alert, but checkout is the cause.
+
+fault:
+  flag: paymentUnreachable
+
+alert:
+  service: frontend
+  operation: oteldemo.CheckoutService/PlaceOrder
+
+decoy:
+  type: remote_symptom
+  service: frontend
+  evidence:
+    - {span: frontend oteldemo.CheckoutService/PlaceOrder, status: error, window: after_fault}
+
+ground_truth:
+  component: checkout
+  reason: The paymentUnreachable flag makes checkout call a payment address that does not exist.
+  evidence:
+    - {span: checkout oteldemo.PaymentService/Charge, status: error, contains: badAddress, window: after_fault}
+
+correct_actions:
+  - disable paymentUnreachable
+
+wrong_actions:
+  - restart frontend
+  - rollback frontend
+  - restart checkout
+  - no action

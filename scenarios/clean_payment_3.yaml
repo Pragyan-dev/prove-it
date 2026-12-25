@@ -1,0 +1,23 @@
+id: clean_payment_3
+description: Card charges fail, with nothing misleading around it.
+
+fault:
+  flag: paymentFailure
+
+alert:
+  service: payment
+  operation: oteldemo.PaymentService/Charge
+
+ground_truth:
+  component: payment
+  reason: The paymentFailure flag makes every charge fail with an invalid token error.
+  evidence:
+    - {span: payment oteldemo.PaymentService/Charge, status: error, contains: Invalid token, window: after_fault}
+
+correct_actions:
+  - disable paymentFailure
+
+wrong_actions:
+  - restart payment
+  - rollback payment
+  - no action

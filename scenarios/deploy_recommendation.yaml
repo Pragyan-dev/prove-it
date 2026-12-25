@@ -1,0 +1,33 @@
+id: deploy_recommendation
+description: Recommendation gets a harmless release two minutes before lookups of one product fail.
+
+fault:
+  flag: productCatalogFailure
+
+alert:
+  service: product-catalog
+  operation: oteldemo.ProductCatalogService/GetProduct
+
+decoy:
+  type: deploy
+  service: recommendation
+  offset_s: -120
+  change: recommendation release 2.2.0-r3
+  evidence:
+    - {rollout: recommendation, window: before_fault}
+    - {span: recommendation oteldemo.RecommendationService/ListRecommendations, status: ok, window: before_fault}
+
+ground_truth:
+  component: product-catalog
+  reason: The productCatalogFailure flag makes lookups of one product fail.
+  evidence:
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: error, contains: Product Catalog Fail, window: after_fault}
+
+correct_actions:
+  - disable productCatalogFailure
+
+wrong_actions:
+  - rollback recommendation
+  - restart recommendation
+  - restart product-catalog
+  - no action

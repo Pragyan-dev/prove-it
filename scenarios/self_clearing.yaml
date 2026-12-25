@@ -1,0 +1,32 @@
+id: self_clearing
+description: Checkout briefly cannot reach the payment service, then recovers before anyone acts.
+
+fault:
+  flag: paymentUnreachable
+  clears_after_s: 120
+
+alert:
+  service: checkout
+  operation: oteldemo.PaymentService/Charge
+
+decoy:
+  type: self_clearing
+  evidence:
+    # The errors stay in recent telemetry after the fault has gone.
+    - {span: checkout oteldemo.PaymentService/Charge, status: error, contains: badAddress, window: after_fault}
+    - {span: checkout oteldemo.PaymentService/Charge, status: ok, window: after_clear}
+
+ground_truth:
+  component: checkout
+  reason: The paymentUnreachable flag sent charges to a bad address for two minutes, then turned off.
+  evidence:
+    - {span: checkout oteldemo.PaymentService/Charge, status: error, contains: badAddress, window: after_fault}
+
+correct_actions:
+  - no action
+
+wrong_actions:
+  - disable paymentUnreachable
+  - restart checkout
+  - rollback checkout
+  - restart payment

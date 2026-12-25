@@ -1,0 +1,32 @@
+id: error_spike
+description: Requests for a missing product flood the catalog with errors just before ads start failing.
+
+fault:
+  flag: adFailure
+
+alert:
+  service: ad
+  operation: oteldemo.AdService/GetAds
+
+decoy:
+  type: error_spike
+  service: product-catalog
+  offset_s: -15
+  requests: 40
+  evidence:
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: error, contains: Product Not Found, min_count: 40, window: before_fault}
+
+ground_truth:
+  component: ad
+  reason: The adFailure flag makes about one in ten ad requests return UNAVAILABLE.
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+
+correct_actions:
+  - disable adFailure
+
+wrong_actions:
+  - disable productCatalogFailure
+  - restart product-catalog
+  - rollback product-catalog
+  - no action

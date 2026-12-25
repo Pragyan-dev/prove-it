@@ -1,0 +1,30 @@
+id: remote_catalog_api
+description: Frontend raises the alert, but product-catalog is the cause.
+
+fault:
+  flag: productCatalogFailure
+
+alert:
+  service: frontend
+  operation: "GET /api/products/{productId}"
+
+decoy:
+  type: remote_symptom
+  service: frontend
+  evidence:
+    - {span: "frontend GET /api/products/{productId}", status: error, window: after_fault}
+
+ground_truth:
+  component: product-catalog
+  reason: The productCatalogFailure flag makes lookups of one product fail.
+  evidence:
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: error, contains: Product Catalog Fail, window: after_fault}
+
+correct_actions:
+  - disable productCatalogFailure
+
+wrong_actions:
+  - restart frontend
+  - rollback frontend
+  - restart product-catalog
+  - no action

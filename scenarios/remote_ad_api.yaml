@@ -1,0 +1,30 @@
+id: remote_ad_api
+description: Frontend raises the alert, but ad is the cause.
+
+fault:
+  flag: adFailure
+
+alert:
+  service: frontend
+  operation: GET /api/data
+
+decoy:
+  type: remote_symptom
+  service: frontend
+  evidence:
+    - {span: frontend GET /api/data, status: error, window: after_fault}
+
+ground_truth:
+  component: ad
+  reason: The adFailure flag makes about one in ten ad requests return UNAVAILABLE.
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+
+correct_actions:
+  - disable adFailure
+
+wrong_actions:
+  - restart frontend
+  - rollback frontend
+  - restart ad
+  - no action

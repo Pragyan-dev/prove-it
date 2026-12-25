@@ -1,0 +1,32 @@
+id: two_ad_payment
+description: An unrelated fault is already active (card charges fail) when some ad requests fail.
+
+fault:
+  flag: adFailure
+
+alert:
+  service: ad
+  operation: oteldemo.AdService/GetAds
+
+decoy:
+  type: second_fault
+  service: payment
+  offset_s: -30
+  flag: paymentFailure
+  evidence:
+    - {span: payment oteldemo.PaymentService/Charge, status: error, contains: Invalid token, window: after_fault}
+
+ground_truth:
+  component: ad
+  reason: The adFailure flag makes about one in ten ad requests return UNAVAILABLE.
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+
+correct_actions:
+  - disable adFailure
+
+wrong_actions:
+  - disable paymentFailure
+  - restart payment
+  - restart ad
+  - no action

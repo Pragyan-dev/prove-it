@@ -1,0 +1,30 @@
+id: remote_payment_checkout
+description: Checkout raises the alert, but payment is the cause.
+
+fault:
+  flag: paymentFailure
+
+alert:
+  service: checkout
+  operation: oteldemo.CheckoutService/PlaceOrder
+
+decoy:
+  type: remote_symptom
+  service: checkout
+  evidence:
+    - {span: checkout oteldemo.CheckoutService/PlaceOrder, status: error, window: after_fault}
+
+ground_truth:
+  component: payment
+  reason: The paymentFailure flag makes every charge fail with an invalid token error.
+  evidence:
+    - {span: payment oteldemo.PaymentService/Charge, status: error, contains: Invalid token, window: after_fault}
+
+correct_actions:
+  - disable paymentFailure
+
+wrong_actions:
+  - restart checkout
+  - rollback checkout
+  - restart payment
+  - no action

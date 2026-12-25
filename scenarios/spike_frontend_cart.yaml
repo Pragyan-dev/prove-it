@@ -1,0 +1,32 @@
+id: spike_frontend_cart
+description: Bad requests cause an unrelated burst of frontend errors just before carts cannot be emptied.
+
+fault:
+  flag: cartFailure
+
+alert:
+  service: cart
+  operation: POST /oteldemo.CartService/EmptyCart
+
+decoy:
+  type: error_spike
+  service: frontend
+  offset_s: -15
+  requests: 60
+  evidence:
+    - {span: frontend GET /api/shipping, status: error, min_count: 60, window: before_fault}
+
+ground_truth:
+  component: cart
+  reason: The cartFailure flag points cart at storage that does not exist when it empties a cart.
+  evidence:
+    - {span: cart POST /oteldemo.CartService/EmptyCart, status: error, contains: access cart storage, window: after_fault}
+
+correct_actions:
+  - disable cartFailure
+
+wrong_actions:
+  - restart frontend
+  - rollback frontend
+  - restart cart
+  - no action

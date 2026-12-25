@@ -1,0 +1,19 @@
+.lab/
+.venv/
+__pycache__/
+.pytest_cache/
+.DS_Store
+artifacts/
+
+# Results stay out of Git, except the scored evaluation behind results/summary.md.
+results/*
+!results/summary.md
+!results/summary.svg
+!results/eval.jsonl
+!results/eval_incidents.jsonl
+!results/carryover.json
+!results/baseline.jsonl
+
+# Working notes, not for readers.
+HANDOFF.md
+Prove-It-handoff.zip

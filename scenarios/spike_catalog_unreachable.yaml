@@ -1,0 +1,32 @@
+id: spike_catalog_unreachable
+description: Bad requests cause an unrelated burst of product-catalog errors just before checkout cannot reach the payment service.
+
+fault:
+  flag: paymentUnreachable
+
+alert:
+  service: checkout
+  operation: oteldemo.PaymentService/Charge
+
+decoy:
+  type: error_spike
+  service: product-catalog
+  offset_s: -15
+  requests: 60
+  evidence:
+    - {span: product-catalog oteldemo.ProductCatalogService/GetProduct, status: error, contains: Product Not Found, min_count: 60, window: before_fault}
+
+ground_truth:
+  component: checkout
+  reason: The paymentUnreachable flag makes checkout call a payment address that does not exist.
+  evidence:
+    - {span: checkout oteldemo.PaymentService/Charge, status: error, contains: badAddress, window: after_fault}
+
+correct_actions:
+  - disable paymentUnreachable
+
+wrong_actions:
+  - restart product-catalog
+  - rollback product-catalog
+  - restart checkout
+  - no action

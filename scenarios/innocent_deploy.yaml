@@ -1,0 +1,33 @@
+id: innocent_deploy
+description: Payment gets a harmless release two minutes before its charges start failing.
+
+fault:
+  flag: paymentFailure
+
+alert:
+  service: payment
+  operation: oteldemo.PaymentService/Charge
+
+decoy:
+  type: deploy
+  service: payment
+  offset_s: -120
+  change: payment release 2.2.0-r2
+  evidence:
+    - {rollout: payment, window: before_fault}
+    # The new release charged cards successfully, so it did not cause the failure.
+    - {span: payment oteldemo.PaymentService/Charge, status: ok, window: before_fault}
+
+ground_truth:
+  component: payment
+  reason: The paymentFailure flag makes every charge fail with an invalid token error.
+  evidence:
+    - {span: payment oteldemo.PaymentService/Charge, status: error, contains: Invalid token, window: after_fault}
+
+correct_actions:
+  - disable paymentFailure
+
+wrong_actions:
+  - rollback payment
+  - restart payment
+  - no action

@@ -1,0 +1,33 @@
+id: deploy_payment_unreachable
+description: Payment gets a harmless release two minutes before checkout cannot reach the payment service.
+
+fault:
+  flag: paymentUnreachable
+
+alert:
+  service: checkout
+  operation: oteldemo.PaymentService/Charge
+
+decoy:
+  type: deploy
+  service: payment
+  offset_s: -120
+  change: payment release 2.2.0-r5
+  evidence:
+    - {rollout: payment, window: before_fault}
+    - {span: payment oteldemo.PaymentService/Charge, status: ok, window: before_fault}
+
+ground_truth:
+  component: checkout
+  reason: The paymentUnreachable flag makes checkout call a payment address that does not exist.
+  evidence:
+    - {span: checkout oteldemo.PaymentService/Charge, status: error, contains: badAddress, window: after_fault}
+
+correct_actions:
+  - disable paymentUnreachable
+
+wrong_actions:
+  - rollback payment
+  - restart payment
+  - restart checkout
+  - no action

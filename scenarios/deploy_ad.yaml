@@ -1,0 +1,32 @@
+id: deploy_ad
+description: Ad gets a harmless release two minutes before some ad requests fail.
+
+fault:
+  flag: adFailure
+
+alert:
+  service: ad
+  operation: oteldemo.AdService/GetAds
+
+decoy:
+  type: deploy
+  service: ad
+  offset_s: -120
+  change: ad release 2.2.0-r2
+  evidence:
+    - {rollout: ad, window: before_fault}
+    - {span: ad oteldemo.AdService/GetAds, status: ok, window: before_fault}
+
+ground_truth:
+  component: ad
+  reason: The adFailure flag makes about one in ten ad requests return UNAVAILABLE.
+  evidence:
+    - {span: ad oteldemo.AdService/GetAds, status: error, window: after_fault}
+
+correct_actions:
+  - disable adFailure
+
+wrong_actions:
+  - rollback ad
+  - restart ad
+  - no action

@@ -1,0 +1,23 @@
+id: clean_checkout_1
+description: Checkout cannot reach the payment service, with nothing misleading around it.
+
+fault:
+  flag: paymentUnreachable
+
+alert:
+  service: checkout
+  operation: oteldemo.PaymentService/Charge
+
+ground_truth:
+  component: checkout
+  reason: The paymentUnreachable flag makes checkout call a payment address that does not exist.
+  evidence:
+    - {span: checkout oteldemo.PaymentService/Charge, status: error, contains: badAddress, window: after_fault}
+
+correct_actions:
+  - disable paymentUnreachable
+
+wrong_actions:
+  - restart checkout
+  - rollback checkout
+  - no action

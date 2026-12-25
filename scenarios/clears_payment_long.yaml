@@ -1,0 +1,30 @@
+id: clears_payment_long
+description: Card charges fail for a while, then recover before anyone acts.
+
+fault:
+  flag: paymentFailure
+  clears_after_s: 180
+
+alert:
+  service: payment
+  operation: oteldemo.PaymentService/Charge
+
+decoy:
+  type: self_clearing
+  evidence:
+    - {span: payment oteldemo.PaymentService/Charge, status: error, contains: Invalid token, window: after_fault}
+    - {span: payment oteldemo.PaymentService/Charge, status: ok, window: after_clear}
+
+ground_truth:
+  component: payment
+  reason: The paymentFailure flag makes every charge fail with an invalid token error. The flag turned off after 180 seconds.
+  evidence:
+    - {span: payment oteldemo.PaymentService/Charge, status: error, contains: Invalid token, window: after_fault}
+
+correct_actions:
+  - no action
+
+wrong_actions:
+  - disable paymentFailure
+  - restart payment
+  - rollback payment
