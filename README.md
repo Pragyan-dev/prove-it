@@ -2,7 +2,7 @@
 
 **An AI agent that fixes production incidents should have to prove its diagnosis before it acts. This is a gate that makes it, and an honest test of how much that helps.**
 
-https://github.com/user-attachments/assets/733bbd85-c822-42a0-aed3-bc512fe64760
+https://github.com/user-attachments/assets/370b866e-28f3-48d0-84bb-063d5fd615d9
 
 *The dark screen partway through shows real output from `scripts/demo.sh --recorded`, trimmed to fit. The speech bubbles are shorthand.*
 
