@@ -77,3 +77,7 @@ The tests expect the published mix of scenarios, so update `test_scenarios.py` i
 - **Some incidents were not isolated.** In 19 of them, telemetry still held failures from the incident before.
 - **Results belong to the two models tested.** The summary names them. Another agent or reviewer could do better or worse.
 - **Do not point this at a real system.** It is a research lab, not a production safety control.
+
+## License
+
+[MIT](LICENSE)
