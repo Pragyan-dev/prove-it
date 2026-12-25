@@ -17,7 +17,7 @@ also lost 19 correct fixes. The confidence intervals are wide. See the [full res
 ## Quickstart
 
 ```sh
-git clone <this repository> prove-it && cd prove-it
+git clone https://github.com/Pragyan-dev/prove-it && cd prove-it
 python3.12 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
 make env-up
 OPENROUTER_API_KEY=<your key> scripts/demo.sh
