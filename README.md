@@ -4,7 +4,7 @@
 
 https://github.com/user-attachments/assets/733bbd85-c822-42a0-aed3-bc512fe64760
 
-*The strip along the bottom is real output from `scripts/demo.sh --recorded`, trimmed to fit. The spoken lines are shorthand.*
+*The dark screen partway through shows real output from `scripts/demo.sh --recorded`, trimmed to fit. The speech bubbles are shorthand.*
 
 | | No gate | Full gate |
 | --- | ---: | ---: |
